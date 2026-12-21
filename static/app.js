@@ -88,6 +88,8 @@
     inner += role === "user" ? `<p>${escapeHtml(text).replace(/\n/g, "<br>")}</p>` : render(text);
     div.innerHTML = `<div class="avatar ${role}">${initial}</div><div class="msg-body"><div class="msg-head"><span class="author">${escapeHtml(who)}</span>${role === "assistant" ? '<span class="tag">BOT</span>' : ""}<span class="time">${stamp}</span></div><div class="body">${inner}</div></div>`;
     $("messages").appendChild(div);
+    const img = div.querySelector("img.img");
+    if (img) img.addEventListener("load", scrollDown);  // the photo adds height after it loads
     scrollDown();
     return div;
   }
