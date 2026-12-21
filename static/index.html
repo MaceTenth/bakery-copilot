@@ -42,15 +42,13 @@
 
       <section id="messages" class="messages" aria-live="polite"></section>
 
+      <div id="attachment" class="attachment hidden" aria-live="polite"></div>
       <form id="composer" class="composer">
-        <label class="attach" title="Attach an invoice photo">
-          <input id="image" type="file" accept="image/png,image/jpeg,image/webp,image/gif">
-          <span>📎</span>
-        </label>
-        <textarea id="input" rows="1" dir="auto" placeholder="Ask about sales, or attach an invoice…" required></textarea>
+        <input id="image" type="file" accept="image/png,image/jpeg,image/webp,image/gif" hidden>
+        <button id="attach" type="button" class="attach" aria-label="Attach an invoice photo" title="Attach an invoice photo">📎</button>
+        <textarea id="input" rows="1" dir="auto" aria-label="Message" placeholder="Ask about sales, or attach an invoice…"></textarea>
         <button id="send" type="submit" class="primary">Send</button>
       </form>
-      <p id="attachment" class="attachment hidden"></p>
     </main>
 
     <aside id="invoices" class="panel hidden" aria-label="Recent invoices">
