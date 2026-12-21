@@ -36,7 +36,8 @@ Lesson 4's loop, grown up. Every ticket, by you or by Claude Code, goes through 
 cp .env.example .env            # fill in APP_PASSWORD, APP_SECRET, ANTHROPIC_API_KEY
 python -m venv .venv && . .venv/bin/activate && pip install -r requirements.txt
 uvicorn app.main:app --reload   # http://localhost:8000
-pytest -q                       # model mocked, no network, seconds
+pip install -r requirements-dev.txt  # Playwright, for the browser tests in tests/ui
+pytest -q                       # model mocked, seconds; tests/ui drive a real browser and skip without one
 python -m evals.run             # real model, costs cents, writes evals/history.csv
 python -m app.digest            # print yesterday's digest
 ```

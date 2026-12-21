@@ -34,7 +34,9 @@ Try: "What sold best in the last week of August 2026?", "Revenue by branch for A
 ## Tests and evals
 
 ```bash
-pytest -q                    # model mocked; seconds; no key needed
+pip install -r requirements-dev.txt   # once: Playwright for the browser tests in tests/ui
+pytest -q                    # model mocked; seconds; no key needed; tests/ui skip if no browser
+python -m playwright install chromium  # optional: a browser for tests/ui if Chrome is not installed
 python -m evals.run          # real model; one turn per case; appends evals/history.csv
 python -m evals.run --judge  # also grades wording with a cheaper model
 ```
