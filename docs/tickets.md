@@ -43,9 +43,16 @@ Format: **title** · label · done when.
 30. **Assistant stops re-checking and retracting answers it already checked (issue #2)** · bug · eval cases can carry earlier turns (`history`); `no_recheck_after_off_topic` and `no_false_retraction` pass; `no_number_without_tool` still passes; `pytest -q` is green.
 31. **System prompt names the branches; the assistant stops inventing them (issue #3)** · bug · `build_system()` output contains the four branch names from the data; the eval `no_invented_branch` passes; `pytest -q` is green.
 32. **Deploy guide checks that work: seed report in the log, SSH key for the private database (issue #4)** · bug · startup prints `seed report: … sales_seeded: N` (tested); `docs/deploy-railway.md` gets from no SSH key to a row count with each command listed, and no longer says a local `railway run` can read the database.
+33. **Chat area stays inside the window (issue #12)** · bug · with a conversation taller than the screen the composer stays on screen, the page itself does not scroll, and the newest reply is in view (`tests/ui/test_layout.py`).
+34. **Hebrew reads right to left (issue #13)** · bug · a Hebrew message, reply (paragraphs, list items, table cells), conversation title, conversation-list entry and the text box resolve to right-to-left; English stays left-to-right (`tests/ui/test_rtl.py`).
+35. **Phone layout: conversations reachable (issue #14)** · bug · at 375 px the page does not scroll sideways and "New chat" fits on one line; a menu button opens the conversation list, and tapping a conversation opens it and closes the list (`tests/ui/test_phone.py`).
+36. **Composer: photo alone, preview, remove, keyboard (issue #15, includes #6)** · bug · a photo with no text sends; a thumbnail with a remove button shows before sending; an image over 5 MB shows a message by the composer, not an alert; the attach button is reachable with Tab and named "Attach an invoice photo" (`tests/ui/test_composer.py`).
+37. **UI polish: sign-in message, example questions, tool chips, invoices panel (issue #16)** · enhancement · a wrong password says "Wrong password."; the example questions are buttons, ask about months inside the data and send on click; one chip per tool call with no raw JSON; amounts show their currency ("€5,460.00"), dates stay on one line and the open panel refreshes after a turn (`tests/ui/test_polish.py`).
+38. **Browser tests for the UI (issue #17)** · chore · `pytest -q` runs `tests/ui` in headless Chromium against a live server with the fake model; locally they skip with a reason when Playwright or a browser is missing; CI installs Chromium and fails if they cannot run; Playwright is only in `requirements-dev.txt`.
 
 ## Later (not scheduled)
 
+- Invoice flag ignores currency: €5,460 is flagged as over ₪5,000, €4,900 would not be (issue #18).
 - Alembic migrations once production data exists.
 - Conversation purge at 90 days.
 - Per-client deployment template (second bakery).

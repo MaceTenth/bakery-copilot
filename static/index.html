@@ -12,7 +12,7 @@
     <form id="login-form" class="card">
       <p class="kicker">BAKERY COPILOT</p>
       <h1 id="login-title">Sign in</h1>
-      <label>Your name<input id="login-name" name="name" autocomplete="username" required minlength="2" maxlength="40" placeholder="Dana"></label>
+      <label>Your name<input id="login-name" name="name" dir="auto" autocomplete="username" required minlength="2" maxlength="40" placeholder="Dana"></label>
       <label>Team password<input id="login-password" name="password" type="password" autocomplete="current-password" required></label>
       <button type="submit" class="primary">Enter</button>
       <p id="login-error" class="error" role="alert"></p>
@@ -20,7 +20,7 @@
   </div>
 
   <div id="app" class="app hidden">
-    <aside class="sidebar">
+    <aside id="sidebar" class="sidebar">
       <div class="brand">
         <span class="dot"></span>
         <div><strong>Bakery Copilot</strong><small id="who"></small></div>
@@ -35,21 +35,20 @@
 
     <main class="main">
       <header class="topbar">
-        <h2 id="conv-title">New chat</h2>
+        <button id="menu" type="button" class="ghost menu" aria-label="Open conversations" aria-controls="sidebar" aria-expanded="false">☰</button>
+        <h2 id="conv-title" dir="auto">New chat</h2>
         <span id="status" class="status"></span>
       </header>
 
       <section id="messages" class="messages" aria-live="polite"></section>
 
+      <div id="attachment" class="attachment hidden" aria-live="polite"></div>
       <form id="composer" class="composer">
-        <label class="attach" title="Attach an invoice photo">
-          <input id="image" type="file" accept="image/png,image/jpeg,image/webp,image/gif">
-          <span>📎</span>
-        </label>
-        <textarea id="input" rows="1" placeholder="Ask about sales, or attach an invoice…" required></textarea>
+        <input id="image" type="file" accept="image/png,image/jpeg,image/webp,image/gif" hidden>
+        <button id="attach" type="button" class="attach" aria-label="Attach an invoice photo" title="Attach an invoice photo">📎</button>
+        <textarea id="input" rows="1" dir="auto" aria-label="Message" placeholder="Ask about sales, or attach an invoice…"></textarea>
         <button id="send" type="submit" class="primary">Send</button>
       </form>
-      <p id="attachment" class="attachment hidden"></p>
     </main>
 
     <aside id="invoices" class="panel hidden" aria-label="Recent invoices">
@@ -59,6 +58,7 @@
         <tbody id="invoice-rows"></tbody>
       </table>
     </aside>
+    <div id="nav-backdrop" class="backdrop"></div>
   </div>
 
   <script src="/static/app.js" defer></script>

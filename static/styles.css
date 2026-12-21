@@ -57,8 +57,9 @@ button:disabled { opacity: .5; cursor: default; filter: none; box-shadow: none; 
 .card input:focus { outline: none; border-color: var(--cyan); box-shadow: 0 0 0 3px rgba(0,229,255,.2); }
 
 /* ---------- layout ---------- */
-.app { display: grid; grid-template-columns: 272px 1fr auto; height: 100%; }
-.sidebar { background: var(--bg-1); display: flex; flex-direction: column; min-width: 0; }
+/* One row capped at the window: the message list scrolls instead of growing past the composer. */
+.app { display: grid; grid-template-columns: 272px 1fr auto; grid-template-rows: minmax(0, 1fr); height: 100%; height: 100dvh; }
+.sidebar { background: var(--bg-1); display: flex; flex-direction: column; min-width: 0; min-height: 0; }
 .brand { display: flex; align-items: center; gap: 12px; padding: 14px 16px; height: 56px; box-shadow: 0 1px 0 var(--bg-0); background: var(--grad); color: #fff; }
 .brand small { color: rgba(255,255,255,.85); font-weight: 600; }
 .brand .dot { width: 30px; height: 30px; border-radius: 10px; background: #fff; display: grid; place-items: center; flex: none; box-shadow: 0 4px 14px rgba(0,0,0,.35); }
@@ -66,22 +67,23 @@ button:disabled { opacity: .5; cursor: default; filter: none; box-shadow: none; 
 .sidebar > .primary { margin: 14px 12px 8px; }
 .conversations { flex: 1; overflow-y: auto; display: flex; flex-direction: column; gap: 2px; padding: 4px 8px 8px; }
 .conversations::before { content: "Conversations"; font-size: 11px; font-weight: 800; letter-spacing: .6px; text-transform: uppercase; color: var(--muted); padding: 10px 8px 6px; }
-.conversations button { text-align: left; background: transparent; color: var(--muted); padding: 7px 8px 7px 30px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; position: relative; font-weight: 500; }
-.conversations button::before { content: "#"; position: absolute; left: 10px; top: 6px; color: var(--dim); font-weight: 800; }
+.conversations button { text-align: start; background: transparent; color: var(--muted); padding: 7px 8px; padding-inline-start: 30px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; position: relative; font-weight: 500; }
+.conversations button::before { content: "#"; position: absolute; inset-inline-start: 10px; top: 6px; color: var(--dim); font-weight: 800; }
 .conversations button:hover { background: var(--bg-3); color: var(--ink); filter: none; }
 .conversations button.active { background: var(--bg-4); color: #fff; }
 .conversations button.active::before { color: var(--cyan); }
 .sidebar-foot { display: flex; justify-content: space-between; gap: 6px; padding: 10px 12px; background: var(--bg-0); }
 
-.main { display: flex; flex-direction: column; min-width: 0; height: 100%; position: relative; }
+.main { display: flex; flex-direction: column; min-width: 0; min-height: 0; height: 100%; position: relative; }
 .main::before { content: ""; position: absolute; left: 0; right: 0; top: 0; height: 3px; background: var(--grad); z-index: 2; }
-.topbar { display: flex; justify-content: space-between; align-items: center; padding: 0 20px; height: 56px; box-shadow: 0 1px 0 var(--bg-0); }
-.topbar h2 { margin: 0; font-size: 16px; font-weight: 700; }
+.topbar { display: flex; justify-content: space-between; align-items: center; gap: 10px; padding: 0 20px; height: 56px; box-shadow: 0 1px 0 var(--bg-0); }
+.topbar h2 { margin: 0; font-size: 16px; font-weight: 700; flex: 1; min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.menu, .backdrop { display: none; }  /* phone only, see the media query */
 .topbar h2::before { content: "# "; color: var(--dim); }
 .status { font-size: 12px; color: var(--lime); font-weight: 700; }
 
 /* ---------- messages (Discord rows) ---------- */
-.messages { flex: 1; overflow-y: auto; padding: 18px 0 10px; display: flex; flex-direction: column; }
+.messages { flex: 1; min-height: 0; overflow-y: auto; padding: 18px 0 10px; display: flex; flex-direction: column; }
 .msg { display: grid; grid-template-columns: 40px 1fr; gap: 14px; padding: 8px 20px; }
 .msg:hover { background: rgba(0,0,0,.12); }
 .avatar { width: 40px; height: 40px; border-radius: 50%; display: grid; place-items: center; font-weight: 800; color: #fff; font-size: 16px; margin-top: 2px; flex: none; }
@@ -96,9 +98,9 @@ button:disabled { opacity: .5; cursor: default; filter: none; box-shadow: none; 
 .time { font-size: 11px; color: var(--dim); }
 .body { color: var(--ink); word-wrap: break-word; }
 .body p { margin: 0 0 6px; } .body p:last-child { margin-bottom: 0; }
-.body ul, .body ol { margin: 4px 0 6px 20px; padding: 0; }
+.body ul, .body ol { margin: 4px 0 6px; padding: 0; padding-inline-start: 20px; }
 .body table { border-collapse: collapse; font-size: 13px; margin: 6px 0; }
-.body th, .body td { border: 1px solid var(--line); padding: 4px 8px; text-align: left; }
+.body th, .body td { border: 1px solid var(--line); padding: 4px 8px; text-align: start; }
 .body th { background: var(--bg-1); color: var(--lime); }
 .body code { font-family: var(--mono); font-size: 13px; background: var(--bg-0); padding: 1px 5px; border-radius: 4px; color: var(--yellow); }
 .body strong { color: #fff; }
@@ -113,17 +115,21 @@ button:disabled { opacity: .5; cursor: default; filter: none; box-shadow: none; 
 .empty { color: var(--muted); text-align: center; margin: 70px 24px 0; }
 .empty p { font-size: 18px; font-weight: 700; color: var(--ink); }
 .empty .hint { display: inline-block; margin: 6px; padding: 8px 14px; border-radius: 999px; cursor: pointer; background: var(--bg-1); color: var(--ink); border: 1px solid var(--line); transition: all .15s; }
-.empty .hint:hover { border-color: var(--pink); color: var(--pink); box-shadow: 0 0 16px rgba(255,46,136,.35); }
+.empty .hint:hover, .empty .hint:focus-visible { border-color: var(--pink); color: var(--pink); box-shadow: 0 0 16px rgba(255,46,136,.35); filter: none; }
 
 /* ---------- composer ---------- */
 .composer { display: flex; gap: 10px; padding: 10px 20px 20px; align-items: flex-end; }
 .composer textarea { flex: 1; resize: none; font: inherit; padding: 12px 14px; border: 1px solid transparent; border-radius: 10px; background: var(--bg-3); color: var(--ink); max-height: 160px; }
 .composer textarea::placeholder { color: var(--dim); }
 .composer textarea:focus { outline: none; border-color: var(--violet); box-shadow: 0 0 0 3px rgba(168,85,247,.25); }
-.attach { display: grid; place-items: center; width: 44px; height: 44px; border-radius: 10px; cursor: pointer; background: var(--bg-3); color: var(--muted); font-size: 18px; transition: all .15s; }
-.attach:hover { color: var(--lime); box-shadow: 0 0 14px rgba(182,255,0,.35); }
-.attach input { display: none; }
-.attachment { margin: -14px 20px 12px; font-size: 12px; color: var(--lime); font-weight: 700; }
+.attach { display: grid; place-items: center; flex: none; width: 44px; height: 44px; padding: 0; border-radius: 10px; cursor: pointer; background: var(--bg-3); color: var(--muted); font-size: 18px; transition: all .15s; }
+.attach:hover, .attach:focus-visible { color: var(--lime); box-shadow: 0 0 14px rgba(182,255,0,.35); }
+/* The photo waiting to be sent: thumbnail, file name, remove button (or the too-large message). */
+.attachment { display: flex; align-items: center; gap: 10px; margin: 0 20px; padding: 6px 6px 6px 8px; width: fit-content; max-width: calc(100% - 40px); border-radius: 10px; background: var(--bg-1); border: 1px solid var(--line); font-size: 12px; font-weight: 700; color: var(--lime); }
+.attachment img { width: 44px; height: 44px; object-fit: cover; border-radius: 6px; flex: none; }
+.attachment .name { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.attachment button { padding: 4px 9px; }
+.attachment .error { margin: 0; min-height: 0; }
 
 /* ---------- invoices panel ---------- */
 .panel { width: 380px; background: var(--bg-1); padding: 0 16px 16px; overflow-y: auto; box-shadow: -1px 0 0 var(--bg-0); }
@@ -132,6 +138,7 @@ button:disabled { opacity: .5; cursor: default; filter: none; box-shadow: none; 
 .panel table { width: 100%; border-collapse: collapse; font-size: 12px; }
 .panel th { font-size: 11px; text-transform: uppercase; letter-spacing: .5px; color: var(--muted); text-align: left; padding: 6px 4px; }
 .panel td { padding: 8px 4px; border-top: 1px solid var(--line); vertical-align: top; }
+.panel td:first-child, .panel td:nth-child(3) { white-space: nowrap; }  /* dates and amounts on one line */
 .badge { font-size: 11px; font-weight: 800; padding: 2px 7px; border-radius: 6px; }
 .badge.logged { background: rgba(182,255,0,.18); color: var(--lime); }
 .badge.needs_a_look { background: rgba(255,214,10,.18); color: var(--yellow); }
@@ -141,13 +148,16 @@ button:disabled { opacity: .5; cursor: default; filter: none; box-shadow: none; 
 ::-webkit-scrollbar { width: 8px; } ::-webkit-scrollbar-thumb { background: var(--bg-0); border-radius: 8px; } ::-webkit-scrollbar-track { background: transparent; }
 
 @media (max-width: 900px) {
-  .app { grid-template-columns: 1fr; grid-template-rows: auto 1fr; }
-  .sidebar { flex-direction: row; align-items: center; overflow-x: auto; }
-  .brand { height: auto; padding: 10px 14px; } .brand small { display: none; }
-  .sidebar > .primary { margin: 8px; width: auto; }
-  .conversations { flex-direction: row; padding: 8px; } .conversations::before { display: none; }
-  .conversations button { max-width: 150px; }
-  .sidebar-foot { margin-left: auto; background: transparent; }
-  .panel { position: fixed; inset: auto 0 0 0; max-height: 60vh; width: auto; }
+  .app { grid-template-columns: 1fr; }
+  /* The sidebar becomes a drawer: hidden off screen (and out of the Tab order) until the menu opens it. */
+  .sidebar { position: fixed; inset: 0 auto 0 0; width: min(300px, 85vw); z-index: 30; transform: translateX(-100%); visibility: hidden; transition: transform .2s ease, visibility .2s; box-shadow: 0 0 40px rgba(0,0,0,.6); }
+  .app.nav-open .sidebar { transform: none; visibility: visible; }
+  .app.nav-open .backdrop { display: block; position: fixed; inset: 0; z-index: 20; background: rgba(0,0,0,.55); }
+  .menu { display: grid; place-items: center; flex: none; width: 40px; height: 40px; padding: 0; font-size: 20px; color: var(--ink); }
+  .topbar { padding: 0 12px; }
+  .panel { position: fixed; inset: auto 0 0 0; max-height: 60vh; width: auto; z-index: 25; }
   .msg { padding: 8px 14px; }
+  .composer { padding: 10px 12px 14px; }
+  .attachment { margin: 0 12px; max-width: calc(100% - 24px); }
 }
+@media (prefers-reduced-motion: reduce) { .sidebar { transition: none; } }

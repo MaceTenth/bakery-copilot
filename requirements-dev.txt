@@ -1,0 +1,3 @@
+# Test-only tools. Kept out of requirements.txt so the Railway image does not carry them.
+-r requirements.txt
+playwright==1.66.1

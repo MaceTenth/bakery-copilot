@@ -6,7 +6,8 @@
   // ---------- helpers ----------
   async function api(path, options = {}) {
     const res = await fetch(path, { headers: { "Content-Type": "application/json" }, credentials: "same-origin", ...options });
-    if (res.status === 401) { showLogin(); throw new Error("Please sign in."); }
+    // A 401 from the login form itself carries the reason ("Wrong password."); anywhere else it means the session ended.
+    if (res.status === 401 && path !== "/api/login") { showLogin(); throw new Error("Please sign in."); }
     if (!res.ok) {
       let detail = res.statusText;
       try { detail = (await res.json()).detail || detail; } catch (_) {}
@@ -19,6 +20,13 @@
     const div = document.createElement("div"); div.textContent = md; return div.innerHTML.replace(/\n/g, "<br>");
   }
   function escapeHtml(s) { const d = document.createElement("div"); d.textContent = s; return d.innerHTML; }
+  // Hebrew and English share the app: each block takes its direction from its own first letters.
+  // Lists and tables get dir, not their items, so items inherit it and a Hebrew list indents on the right.
+  function autoDir(root) {
+    root.setAttribute("dir", "auto");
+    root.querySelectorAll("p,ul,ol,table,h1,h2,h3,h4,h5,h6").forEach((el) => el.setAttribute("dir", "auto"));
+    return root;
+  }
   function setStatus(text) { $("status").textContent = text || ""; }
   function scrollDown() { const m = $("messages"); m.scrollTop = m.scrollHeight; }
 
@@ -48,13 +56,14 @@
     const nav = $("conversations"); nav.innerHTML = "";
     for (const c of state.conversations) {
       const b = document.createElement("button");
-      b.textContent = c.title; b.title = c.title;
+      b.textContent = c.title; b.title = c.title; b.dir = "auto";
       if (c.id === state.current) b.classList.add("active");
       b.addEventListener("click", () => openConversation(c.id));
       nav.appendChild(b);
     }
   }
   async function openConversation(id) {
+    setNav(false);
     state.current = id;
     const conv = state.conversations.find((c) => c.id === id);
     $("conv-title").textContent = conv ? conv.title : "Chat";
@@ -65,14 +74,29 @@
     if (!messages.length) renderEmpty();
     scrollDown();
   }
+  // spec.md §7 checks 3 and 4, plus one more: questions inside the data, which ends on 2026-08-31.
+  const EXAMPLES = [
+    "What sold best in the last week of August 2026?",
+    "Revenue by branch for August 2026",
+    "How many Challah did we sell in August 2026?",
+  ];
   function renderEmpty() {
-    $("messages").innerHTML = `<div class="empty"><p>Ask about sales, or attach an invoice photo.</p>
-      <span class="hint" data-q="What sold best last week?">What sold best last week?</span>
-      <span class="hint" data-q="Revenue by branch this month">Revenue by branch this month</span>
-      <span class="hint" data-q="How many Challah did we sell in August 2026?">Challah in August 2026</span></div>`;
-    $("messages").querySelectorAll(".hint").forEach((h) => h.addEventListener("click", () => { $("input").value = h.dataset.q; $("input").focus(); }));
+    const box = document.createElement("div"); box.className = "empty";
+    const lead = document.createElement("p"); lead.textContent = "Ask about sales, or attach an invoice photo."; box.appendChild(lead);
+    for (const q of EXAMPLES) {
+      const b = document.createElement("button"); b.type = "button"; b.className = "hint"; b.textContent = q;
+      b.addEventListener("click", () => { $("input").value = q; $("composer").requestSubmit(); });
+      box.appendChild(b);
+    }
+    $("messages").replaceChildren(box);
   }
-  $("new-chat").addEventListener("click", () => { state.current = null; $("conv-title").textContent = "New chat"; renderConversations(); renderEmpty(); $("input").focus(); });
+  $("new-chat").addEventListener("click", () => { setNav(false); state.current = null; $("conv-title").textContent = "New chat"; renderConversations(); renderEmpty(); $("input").focus(); });
+
+  // ---------- phone drawer: under 900 px the sidebar slides in from the menu button ----------
+  function setNav(open) { $("app").classList.toggle("nav-open", open); $("menu").setAttribute("aria-expanded", String(open)); }
+  $("menu").addEventListener("click", () => setNav(!$("app").classList.contains("nav-open")));
+  $("nav-backdrop").addEventListener("click", () => setNav(false));
+  document.addEventListener("keydown", (e) => { if (e.key === "Escape") setNav(false); });
 
   // ---------- messages ----------
   function addBubble(role, text, { hasImage = false, imageDataUrl = null, time = null } = {}) {
@@ -87,21 +111,39 @@
     else if (hasImage) inner += `<span class="chip">📎 image</span><br>`;
     inner += role === "user" ? `<p>${escapeHtml(text).replace(/\n/g, "<br>")}</p>` : render(text);
     div.innerHTML = `<div class="avatar ${role}">${initial}</div><div class="msg-body"><div class="msg-head"><span class="author">${escapeHtml(who)}</span>${role === "assistant" ? '<span class="tag">BOT</span>' : ""}<span class="time">${stamp}</span></div><div class="body">${inner}</div></div>`;
+    autoDir(div.querySelector(".body"));
     $("messages").appendChild(div);
+    const img = div.querySelector("img.img");
+    if (img) img.addEventListener("load", scrollDown);  // the photo adds height after it loads
     scrollDown();
     return div;
   }
 
   // ---------- image attach ----------
+  const MAX_IMAGE_BYTES = 5 * 1024 * 1024;  // spec.md §6
+  function clearAttachment() { state.image = null; $("image").value = ""; $("attachment").replaceChildren(); $("attachment").classList.add("hidden"); }
+  function showAttachment(...nodes) { $("attachment").replaceChildren(...nodes); $("attachment").classList.remove("hidden"); }
+  $("attach").addEventListener("click", () => $("image").click());
   $("image").addEventListener("change", () => {
     const file = $("image").files[0];
-    if (!file) { state.image = null; $("attachment").classList.add("hidden"); return; }
-    if (file.size > 5 * 1024 * 1024) { alert("Image is larger than 5 MB."); $("image").value = ""; return; }
+    if (!file) { clearAttachment(); return; }
+    if (file.size > MAX_IMAGE_BYTES) {
+      clearAttachment();
+      const msg = document.createElement("span"); msg.className = "error"; msg.setAttribute("role", "alert");
+      msg.textContent = `${file.name} is larger than 5 MB. Attach a smaller photo.`;
+      showAttachment(msg);
+      return;
+    }
     const reader = new FileReader();
     reader.onload = () => {
       const dataUrl = reader.result;
       state.image = { media_type: file.type, data: dataUrl.split(",")[1], dataUrl, name: file.name };
-      $("attachment").textContent = `Attached: ${file.name}`; $("attachment").classList.remove("hidden");
+      const thumb = document.createElement("img"); thumb.src = dataUrl; thumb.alt = "";
+      const name = document.createElement("span"); name.className = "name"; name.textContent = file.name;
+      const remove = document.createElement("button"); remove.type = "button"; remove.className = "ghost"; remove.textContent = "✕";
+      remove.setAttribute("aria-label", "Remove attachment");
+      remove.addEventListener("click", () => { clearAttachment(); $("input").focus(); });
+      showAttachment(thumb, name, remove);
     };
     reader.readAsDataURL(file);
   });
@@ -116,7 +158,7 @@
     const text = $("input").value.trim();
     if (!text && !state.image) return;
     const image = state.image;
-    $("input").value = ""; $("input").style.height = "auto"; state.image = null; $("image").value = ""; $("attachment").classList.add("hidden");
+    $("input").value = ""; $("input").style.height = "auto"; clearAttachment();
     if ($("messages").querySelector(".empty")) $("messages").innerHTML = "";
     addBubble("user", text || "(invoice photo)", { imageDataUrl: image ? image.dataUrl : null });
 
@@ -141,27 +183,42 @@
           const line = raw.split("\n").find((l) => l.startsWith("data: ")); if (!line) continue;
           const ev = JSON.parse(line.slice(6));
           if (ev.type === "meta") { state.current = ev.conversation_id; if (ev.title) $("conv-title").textContent = ev.title; }
-          else if (ev.type === "text") { full += ev.text; body.innerHTML = render(full); scrollDown(); }
-          else if (ev.type === "tool") { const c = document.createElement("span"); c.className = `chip tool ${ev.status}`; c.textContent = `${ev.status === "start" ? "⚙" : "✓"} ${ev.name}${ev.summary ? ": " + ev.summary : ""}`; meta.appendChild(c); setStatus(`using ${ev.name}…`); }
+          else if (ev.type === "text") { full += ev.text; body.innerHTML = render(full); autoDir(body); scrollDown(); }
+          else if (ev.type === "tool") {
+            // One chip per call: "⚙ name…" while it runs, then "✓ name: summary" in the same place (no raw input).
+            if (ev.status === "start") {
+              const c = document.createElement("span"); c.className = "chip tool start"; c.dataset.tool = ev.name; c.textContent = `⚙ ${ev.name}…`;
+              meta.appendChild(c); setStatus(`using ${ev.name}…`);
+            } else {
+              const c = meta.querySelector(`.chip.tool.start[data-tool="${CSS.escape(ev.name)}"]`) || meta.appendChild(document.createElement("span"));
+              c.className = "chip tool"; delete c.dataset.tool; c.textContent = `✓ ${ev.name}${ev.summary ? ": " + ev.summary : ""}`;
+            }
+          }
           else if (ev.type === "done") { const u = ev.usage || {}; const c = document.createElement("span"); c.className = "chip"; c.textContent = `${u.input_tokens || 0} in · ${u.output_tokens || 0} out · $${(ev.cost_usd || 0).toFixed(4)}`; meta.appendChild(c); }
-          else if (ev.type === "error") { full += `\n\n**Error:** ${ev.message}`; body.innerHTML = render(full); }
+          else if (ev.type === "error") { full += `\n\n**Error:** ${ev.message}`; body.innerHTML = render(full); autoDir(body); }
         }
       }
     } catch (err) {
-      full += `\n\n**Error:** ${err.message}`; body.innerHTML = render(full);
+      full += `\n\n**Error:** ${err.message}`; body.innerHTML = render(full); autoDir(body);
     } finally {
       body.classList.remove("cursor"); state.streaming = false; $("send").disabled = false; setStatus("");
       await loadConversationsQuiet();
+      if (!$("invoices").classList.contains("hidden")) await loadInvoices().catch(() => {});  // a turn may have logged one
     }
   });
   async function loadConversationsQuiet() { try { state.conversations = await api("/api/conversations"); renderConversations(); } catch (_) {} }
 
   // ---------- invoices panel ----------
+  function formatAmount(amount, currency) {
+    if (amount == null) return "—";
+    try { return new Intl.NumberFormat(undefined, { style: "currency", currency }).format(amount); }  // €5,460.00
+    catch (_) { return `${amount.toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })} ${currency || ""}`.trim(); }
+  }
   async function loadInvoices() {
     const rows = await api("/api/invoices");
-    $("invoice-rows").innerHTML = rows.map((r) => `<tr><td>${r.invoice_date || (r.created_at || "").slice(0, 10)}</td><td>${escapeHtml(r.supplier)}<br><small>${escapeHtml(r.invoice_number || "")}</small></td><td>${r.amount == null ? "—" : r.amount.toLocaleString() + " " + r.currency}</td><td><span class="badge ${r.status}">${r.status.replace(/_/g, " ")}</span>${r.flagged ? '<span class="badge flag">flag</span>' : ""}</td></tr>`).join("") || `<tr><td colspan="4"><small>No invoices yet.</small></td></tr>`;
+    $("invoice-rows").innerHTML = rows.map((r) => `<tr><td>${r.invoice_date || (r.created_at || "").slice(0, 10)}</td><td>${escapeHtml(r.supplier)}<br><small>${escapeHtml(r.invoice_number || "")}</small></td><td>${escapeHtml(formatAmount(r.amount, r.currency))}</td><td><span class="badge ${r.status}">${r.status.replace(/_/g, " ")}</span>${r.flagged ? '<span class="badge flag">flag</span>' : ""}</td></tr>`).join("") || `<tr><td colspan="4"><small>No invoices yet.</small></td></tr>`;
   }
-  $("toggle-invoices").addEventListener("click", async () => { $("invoices").classList.toggle("hidden"); if (!$("invoices").classList.contains("hidden")) await loadInvoices(); });
+  $("toggle-invoices").addEventListener("click", async () => { setNav(false); $("invoices").classList.toggle("hidden"); if (!$("invoices").classList.contains("hidden")) await loadInvoices(); });
   $("close-invoices").addEventListener("click", () => $("invoices").classList.add("hidden"));
 
   // ---------- boot ----------
