@@ -62,6 +62,7 @@
     }
   }
   async function openConversation(id) {
+    setNav(false);
     state.current = id;
     const conv = state.conversations.find((c) => c.id === id);
     $("conv-title").textContent = conv ? conv.title : "Chat";
@@ -79,7 +80,13 @@
       <span class="hint" data-q="How many Challah did we sell in August 2026?">Challah in August 2026</span></div>`;
     $("messages").querySelectorAll(".hint").forEach((h) => h.addEventListener("click", () => { $("input").value = h.dataset.q; $("input").focus(); }));
   }
-  $("new-chat").addEventListener("click", () => { state.current = null; $("conv-title").textContent = "New chat"; renderConversations(); renderEmpty(); $("input").focus(); });
+  $("new-chat").addEventListener("click", () => { setNav(false); state.current = null; $("conv-title").textContent = "New chat"; renderConversations(); renderEmpty(); $("input").focus(); });
+
+  // ---------- phone drawer: under 900 px the sidebar slides in from the menu button ----------
+  function setNav(open) { $("app").classList.toggle("nav-open", open); $("menu").setAttribute("aria-expanded", String(open)); }
+  $("menu").addEventListener("click", () => setNav(!$("app").classList.contains("nav-open")));
+  $("nav-backdrop").addEventListener("click", () => setNav(false));
+  document.addEventListener("keydown", (e) => { if (e.key === "Escape") setNav(false); });
 
   // ---------- messages ----------
   function addBubble(role, text, { hasImage = false, imageDataUrl = null, time = null } = {}) {
@@ -171,7 +178,7 @@
     const rows = await api("/api/invoices");
     $("invoice-rows").innerHTML = rows.map((r) => `<tr><td>${r.invoice_date || (r.created_at || "").slice(0, 10)}</td><td>${escapeHtml(r.supplier)}<br><small>${escapeHtml(r.invoice_number || "")}</small></td><td>${r.amount == null ? "—" : r.amount.toLocaleString() + " " + r.currency}</td><td><span class="badge ${r.status}">${r.status.replace(/_/g, " ")}</span>${r.flagged ? '<span class="badge flag">flag</span>' : ""}</td></tr>`).join("") || `<tr><td colspan="4"><small>No invoices yet.</small></td></tr>`;
   }
-  $("toggle-invoices").addEventListener("click", async () => { $("invoices").classList.toggle("hidden"); if (!$("invoices").classList.contains("hidden")) await loadInvoices(); });
+  $("toggle-invoices").addEventListener("click", async () => { setNav(false); $("invoices").classList.toggle("hidden"); if (!$("invoices").classList.contains("hidden")) await loadInvoices(); });
   $("close-invoices").addEventListener("click", () => $("invoices").classList.add("hidden"));
 
   // ---------- boot ----------
