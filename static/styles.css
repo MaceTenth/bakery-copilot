@@ -76,8 +76,9 @@ button:disabled { opacity: .5; cursor: default; filter: none; box-shadow: none; 
 
 .main { display: flex; flex-direction: column; min-width: 0; min-height: 0; height: 100%; position: relative; }
 .main::before { content: ""; position: absolute; left: 0; right: 0; top: 0; height: 3px; background: var(--grad); z-index: 2; }
-.topbar { display: flex; justify-content: space-between; align-items: center; padding: 0 20px; height: 56px; box-shadow: 0 1px 0 var(--bg-0); }
-.topbar h2 { margin: 0; font-size: 16px; font-weight: 700; }
+.topbar { display: flex; justify-content: space-between; align-items: center; gap: 10px; padding: 0 20px; height: 56px; box-shadow: 0 1px 0 var(--bg-0); }
+.topbar h2 { margin: 0; font-size: 16px; font-weight: 700; flex: 1; min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.menu, .backdrop { display: none; }  /* phone only, see the media query */
 .topbar h2::before { content: "# "; color: var(--dim); }
 .status { font-size: 12px; color: var(--lime); font-weight: 700; }
 
@@ -142,13 +143,15 @@ button:disabled { opacity: .5; cursor: default; filter: none; box-shadow: none; 
 ::-webkit-scrollbar { width: 8px; } ::-webkit-scrollbar-thumb { background: var(--bg-0); border-radius: 8px; } ::-webkit-scrollbar-track { background: transparent; }
 
 @media (max-width: 900px) {
-  .app { grid-template-columns: 1fr; grid-template-rows: auto minmax(0, 1fr); }
-  .sidebar { flex-direction: row; align-items: center; overflow-x: auto; }
-  .brand { height: auto; padding: 10px 14px; } .brand small { display: none; }
-  .sidebar > .primary { margin: 8px; width: auto; }
-  .conversations { flex-direction: row; padding: 8px; } .conversations::before { display: none; }
-  .conversations button { max-width: 150px; }
-  .sidebar-foot { margin-left: auto; background: transparent; }
-  .panel { position: fixed; inset: auto 0 0 0; max-height: 60vh; width: auto; }
+  .app { grid-template-columns: 1fr; }
+  /* The sidebar becomes a drawer: hidden off screen (and out of the Tab order) until the menu opens it. */
+  .sidebar { position: fixed; inset: 0 auto 0 0; width: min(300px, 85vw); z-index: 30; transform: translateX(-100%); visibility: hidden; transition: transform .2s ease, visibility .2s; box-shadow: 0 0 40px rgba(0,0,0,.6); }
+  .app.nav-open .sidebar { transform: none; visibility: visible; }
+  .app.nav-open .backdrop { display: block; position: fixed; inset: 0; z-index: 20; background: rgba(0,0,0,.55); }
+  .menu { display: grid; place-items: center; flex: none; width: 40px; height: 40px; padding: 0; font-size: 20px; color: var(--ink); }
+  .topbar { padding: 0 12px; }
+  .panel { position: fixed; inset: auto 0 0 0; max-height: 60vh; width: auto; z-index: 25; }
   .msg { padding: 8px 14px; }
+  .composer { padding: 10px 12px 14px; }
 }
+@media (prefers-reduced-motion: reduce) { .sidebar { transition: none; } }
