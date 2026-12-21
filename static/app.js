@@ -19,6 +19,13 @@
     const div = document.createElement("div"); div.textContent = md; return div.innerHTML.replace(/\n/g, "<br>");
   }
   function escapeHtml(s) { const d = document.createElement("div"); d.textContent = s; return d.innerHTML; }
+  // Hebrew and English share the app: each block takes its direction from its own first letters.
+  // Lists and tables get dir, not their items, so items inherit it and a Hebrew list indents on the right.
+  function autoDir(root) {
+    root.setAttribute("dir", "auto");
+    root.querySelectorAll("p,ul,ol,table,h1,h2,h3,h4,h5,h6").forEach((el) => el.setAttribute("dir", "auto"));
+    return root;
+  }
   function setStatus(text) { $("status").textContent = text || ""; }
   function scrollDown() { const m = $("messages"); m.scrollTop = m.scrollHeight; }
 
@@ -48,7 +55,7 @@
     const nav = $("conversations"); nav.innerHTML = "";
     for (const c of state.conversations) {
       const b = document.createElement("button");
-      b.textContent = c.title; b.title = c.title;
+      b.textContent = c.title; b.title = c.title; b.dir = "auto";
       if (c.id === state.current) b.classList.add("active");
       b.addEventListener("click", () => openConversation(c.id));
       nav.appendChild(b);
@@ -87,6 +94,7 @@
     else if (hasImage) inner += `<span class="chip">📎 image</span><br>`;
     inner += role === "user" ? `<p>${escapeHtml(text).replace(/\n/g, "<br>")}</p>` : render(text);
     div.innerHTML = `<div class="avatar ${role}">${initial}</div><div class="msg-body"><div class="msg-head"><span class="author">${escapeHtml(who)}</span>${role === "assistant" ? '<span class="tag">BOT</span>' : ""}<span class="time">${stamp}</span></div><div class="body">${inner}</div></div>`;
+    autoDir(div.querySelector(".body"));
     $("messages").appendChild(div);
     const img = div.querySelector("img.img");
     if (img) img.addEventListener("load", scrollDown);  // the photo adds height after it loads
@@ -143,14 +151,14 @@
           const line = raw.split("\n").find((l) => l.startsWith("data: ")); if (!line) continue;
           const ev = JSON.parse(line.slice(6));
           if (ev.type === "meta") { state.current = ev.conversation_id; if (ev.title) $("conv-title").textContent = ev.title; }
-          else if (ev.type === "text") { full += ev.text; body.innerHTML = render(full); scrollDown(); }
+          else if (ev.type === "text") { full += ev.text; body.innerHTML = render(full); autoDir(body); scrollDown(); }
           else if (ev.type === "tool") { const c = document.createElement("span"); c.className = `chip tool ${ev.status}`; c.textContent = `${ev.status === "start" ? "⚙" : "✓"} ${ev.name}${ev.summary ? ": " + ev.summary : ""}`; meta.appendChild(c); setStatus(`using ${ev.name}…`); }
           else if (ev.type === "done") { const u = ev.usage || {}; const c = document.createElement("span"); c.className = "chip"; c.textContent = `${u.input_tokens || 0} in · ${u.output_tokens || 0} out · $${(ev.cost_usd || 0).toFixed(4)}`; meta.appendChild(c); }
-          else if (ev.type === "error") { full += `\n\n**Error:** ${ev.message}`; body.innerHTML = render(full); }
+          else if (ev.type === "error") { full += `\n\n**Error:** ${ev.message}`; body.innerHTML = render(full); autoDir(body); }
         }
       }
     } catch (err) {
-      full += `\n\n**Error:** ${err.message}`; body.innerHTML = render(full);
+      full += `\n\n**Error:** ${err.message}`; body.innerHTML = render(full); autoDir(body);
     } finally {
       body.classList.remove("cursor"); state.streaming = false; $("send").disabled = false; setStatus("");
       await loadConversationsQuiet();
