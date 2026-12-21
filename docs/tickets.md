@@ -44,6 +44,7 @@ Format: **title** · label · done when.
 31. **System prompt names the branches; the assistant stops inventing them (issue #3)** · bug · `build_system()` output contains the four branch names from the data; the eval `no_invented_branch` passes; `pytest -q` is green.
 32. **Deploy guide checks that work: seed report in the log, SSH key for the private database (issue #4)** · bug · startup prints `seed report: … sales_seeded: N` (tested); `docs/deploy-railway.md` gets from no SSH key to a row count with each command listed, and no longer says a local `railway run` can read the database.
 33. **Chat area stays inside the window (issue #12)** · bug · with a conversation taller than the screen the composer stays on screen, the page itself does not scroll, and the newest reply is in view (`tests/ui/test_layout.py`).
+34. **Hebrew reads right to left (issue #13)** · bug · a Hebrew message, reply (paragraphs, list items, table cells), conversation title, conversation-list entry and the text box resolve to right-to-left; English stays left-to-right (`tests/ui/test_rtl.py`).
 38. **Browser tests for the UI (issue #17)** · chore · `pytest -q` runs `tests/ui` in headless Chromium against a live server with the fake model; locally they skip with a reason when Playwright or a browser is missing; CI installs Chromium and fails if they cannot run; Playwright is only in `requirements-dev.txt`.
 
 ## Later (not scheduled)
