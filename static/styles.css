@@ -57,8 +57,9 @@ button:disabled { opacity: .5; cursor: default; filter: none; box-shadow: none; 
 .card input:focus { outline: none; border-color: var(--cyan); box-shadow: 0 0 0 3px rgba(0,229,255,.2); }
 
 /* ---------- layout ---------- */
-.app { display: grid; grid-template-columns: 272px 1fr auto; height: 100%; }
-.sidebar { background: var(--bg-1); display: flex; flex-direction: column; min-width: 0; }
+/* One row capped at the window: the message list scrolls instead of growing past the composer. */
+.app { display: grid; grid-template-columns: 272px 1fr auto; grid-template-rows: minmax(0, 1fr); height: 100%; height: 100dvh; }
+.sidebar { background: var(--bg-1); display: flex; flex-direction: column; min-width: 0; min-height: 0; }
 .brand { display: flex; align-items: center; gap: 12px; padding: 14px 16px; height: 56px; box-shadow: 0 1px 0 var(--bg-0); background: var(--grad); color: #fff; }
 .brand small { color: rgba(255,255,255,.85); font-weight: 600; }
 .brand .dot { width: 30px; height: 30px; border-radius: 10px; background: #fff; display: grid; place-items: center; flex: none; box-shadow: 0 4px 14px rgba(0,0,0,.35); }
@@ -73,7 +74,7 @@ button:disabled { opacity: .5; cursor: default; filter: none; box-shadow: none; 
 .conversations button.active::before { color: var(--cyan); }
 .sidebar-foot { display: flex; justify-content: space-between; gap: 6px; padding: 10px 12px; background: var(--bg-0); }
 
-.main { display: flex; flex-direction: column; min-width: 0; height: 100%; position: relative; }
+.main { display: flex; flex-direction: column; min-width: 0; min-height: 0; height: 100%; position: relative; }
 .main::before { content: ""; position: absolute; left: 0; right: 0; top: 0; height: 3px; background: var(--grad); z-index: 2; }
 .topbar { display: flex; justify-content: space-between; align-items: center; padding: 0 20px; height: 56px; box-shadow: 0 1px 0 var(--bg-0); }
 .topbar h2 { margin: 0; font-size: 16px; font-weight: 700; }
@@ -81,7 +82,7 @@ button:disabled { opacity: .5; cursor: default; filter: none; box-shadow: none; 
 .status { font-size: 12px; color: var(--lime); font-weight: 700; }
 
 /* ---------- messages (Discord rows) ---------- */
-.messages { flex: 1; overflow-y: auto; padding: 18px 0 10px; display: flex; flex-direction: column; }
+.messages { flex: 1; min-height: 0; overflow-y: auto; padding: 18px 0 10px; display: flex; flex-direction: column; }
 .msg { display: grid; grid-template-columns: 40px 1fr; gap: 14px; padding: 8px 20px; }
 .msg:hover { background: rgba(0,0,0,.12); }
 .avatar { width: 40px; height: 40px; border-radius: 50%; display: grid; place-items: center; font-weight: 800; color: #fff; font-size: 16px; margin-top: 2px; flex: none; }
@@ -141,7 +142,7 @@ button:disabled { opacity: .5; cursor: default; filter: none; box-shadow: none; 
 ::-webkit-scrollbar { width: 8px; } ::-webkit-scrollbar-thumb { background: var(--bg-0); border-radius: 8px; } ::-webkit-scrollbar-track { background: transparent; }
 
 @media (max-width: 900px) {
-  .app { grid-template-columns: 1fr; grid-template-rows: auto 1fr; }
+  .app { grid-template-columns: 1fr; grid-template-rows: auto minmax(0, 1fr); }
   .sidebar { flex-direction: row; align-items: center; overflow-x: auto; }
   .brand { height: auto; padding: 10px 14px; } .brand small { display: none; }
   .sidebar > .primary { margin: 8px; width: auto; }
