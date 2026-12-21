@@ -44,8 +44,11 @@ Format: **title** · label · done when.
 31. **System prompt names the branches; the assistant stops inventing them (issue #3)** · bug · `build_system()` output contains the four branch names from the data; the eval `no_invented_branch` passes; `pytest -q` is green.
 32. **Deploy guide checks that work: seed report in the log, SSH key for the private database (issue #4)** · bug · startup prints `seed report: … sales_seeded: N` (tested); `docs/deploy-railway.md` gets from no SSH key to a row count with each command listed, and no longer says a local `railway run` can read the database.
 
+38. **Browser tests for the UI (issue #17)** · chore · `pytest -q` runs `tests/ui` in headless Chromium against a live server with the fake model; locally they skip with a reason when Playwright or a browser is missing; CI installs Chromium and fails if they cannot run; Playwright is only in `requirements-dev.txt`.
+
 ## Later (not scheduled)
 
+- Invoice flag ignores currency: €5,460 is flagged as over ₪5,000, €4,900 would not be (issue #18).
 - Alembic migrations once production data exists.
 - Conversation purge at 90 days.
 - Per-client deployment template (second bakery).
