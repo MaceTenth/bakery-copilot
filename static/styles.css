@@ -115,7 +115,7 @@ button:disabled { opacity: .5; cursor: default; filter: none; box-shadow: none; 
 .empty { color: var(--muted); text-align: center; margin: 70px 24px 0; }
 .empty p { font-size: 18px; font-weight: 700; color: var(--ink); }
 .empty .hint { display: inline-block; margin: 6px; padding: 8px 14px; border-radius: 999px; cursor: pointer; background: var(--bg-1); color: var(--ink); border: 1px solid var(--line); transition: all .15s; }
-.empty .hint:hover { border-color: var(--pink); color: var(--pink); box-shadow: 0 0 16px rgba(255,46,136,.35); }
+.empty .hint:hover, .empty .hint:focus-visible { border-color: var(--pink); color: var(--pink); box-shadow: 0 0 16px rgba(255,46,136,.35); filter: none; }
 
 /* ---------- composer ---------- */
 .composer { display: flex; gap: 10px; padding: 10px 20px 20px; align-items: flex-end; }
@@ -138,6 +138,7 @@ button:disabled { opacity: .5; cursor: default; filter: none; box-shadow: none; 
 .panel table { width: 100%; border-collapse: collapse; font-size: 12px; }
 .panel th { font-size: 11px; text-transform: uppercase; letter-spacing: .5px; color: var(--muted); text-align: left; padding: 6px 4px; }
 .panel td { padding: 8px 4px; border-top: 1px solid var(--line); vertical-align: top; }
+.panel td:first-child, .panel td:nth-child(3) { white-space: nowrap; }  /* dates and amounts on one line */
 .badge { font-size: 11px; font-weight: 800; padding: 2px 7px; border-radius: 6px; }
 .badge.logged { background: rgba(182,255,0,.18); color: var(--lime); }
 .badge.needs_a_look { background: rgba(255,214,10,.18); color: var(--yellow); }

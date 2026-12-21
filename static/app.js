@@ -6,7 +6,8 @@
   // ---------- helpers ----------
   async function api(path, options = {}) {
     const res = await fetch(path, { headers: { "Content-Type": "application/json" }, credentials: "same-origin", ...options });
-    if (res.status === 401) { showLogin(); throw new Error("Please sign in."); }
+    // A 401 from the login form itself carries the reason ("Wrong password."); anywhere else it means the session ended.
+    if (res.status === 401 && path !== "/api/login") { showLogin(); throw new Error("Please sign in."); }
     if (!res.ok) {
       let detail = res.statusText;
       try { detail = (await res.json()).detail || detail; } catch (_) {}
@@ -73,12 +74,21 @@
     if (!messages.length) renderEmpty();
     scrollDown();
   }
+  // spec.md §7 checks 3 and 4, plus one more: questions inside the data, which ends on 2026-08-31.
+  const EXAMPLES = [
+    "What sold best in the last week of August 2026?",
+    "Revenue by branch for August 2026",
+    "How many Challah did we sell in August 2026?",
+  ];
   function renderEmpty() {
-    $("messages").innerHTML = `<div class="empty"><p>Ask about sales, or attach an invoice photo.</p>
-      <span class="hint" data-q="What sold best last week?">What sold best last week?</span>
-      <span class="hint" data-q="Revenue by branch this month">Revenue by branch this month</span>
-      <span class="hint" data-q="How many Challah did we sell in August 2026?">Challah in August 2026</span></div>`;
-    $("messages").querySelectorAll(".hint").forEach((h) => h.addEventListener("click", () => { $("input").value = h.dataset.q; $("input").focus(); }));
+    const box = document.createElement("div"); box.className = "empty";
+    const lead = document.createElement("p"); lead.textContent = "Ask about sales, or attach an invoice photo."; box.appendChild(lead);
+    for (const q of EXAMPLES) {
+      const b = document.createElement("button"); b.type = "button"; b.className = "hint"; b.textContent = q;
+      b.addEventListener("click", () => { $("input").value = q; $("composer").requestSubmit(); });
+      box.appendChild(b);
+    }
+    $("messages").replaceChildren(box);
   }
   $("new-chat").addEventListener("click", () => { setNav(false); state.current = null; $("conv-title").textContent = "New chat"; renderConversations(); renderEmpty(); $("input").focus(); });
 
@@ -174,7 +184,16 @@
           const ev = JSON.parse(line.slice(6));
           if (ev.type === "meta") { state.current = ev.conversation_id; if (ev.title) $("conv-title").textContent = ev.title; }
           else if (ev.type === "text") { full += ev.text; body.innerHTML = render(full); autoDir(body); scrollDown(); }
-          else if (ev.type === "tool") { const c = document.createElement("span"); c.className = `chip tool ${ev.status}`; c.textContent = `${ev.status === "start" ? "⚙" : "✓"} ${ev.name}${ev.summary ? ": " + ev.summary : ""}`; meta.appendChild(c); setStatus(`using ${ev.name}…`); }
+          else if (ev.type === "tool") {
+            // One chip per call: "⚙ name…" while it runs, then "✓ name: summary" in the same place (no raw input).
+            if (ev.status === "start") {
+              const c = document.createElement("span"); c.className = "chip tool start"; c.dataset.tool = ev.name; c.textContent = `⚙ ${ev.name}…`;
+              meta.appendChild(c); setStatus(`using ${ev.name}…`);
+            } else {
+              const c = meta.querySelector(`.chip.tool.start[data-tool="${CSS.escape(ev.name)}"]`) || meta.appendChild(document.createElement("span"));
+              c.className = "chip tool"; delete c.dataset.tool; c.textContent = `✓ ${ev.name}${ev.summary ? ": " + ev.summary : ""}`;
+            }
+          }
           else if (ev.type === "done") { const u = ev.usage || {}; const c = document.createElement("span"); c.className = "chip"; c.textContent = `${u.input_tokens || 0} in · ${u.output_tokens || 0} out · $${(ev.cost_usd || 0).toFixed(4)}`; meta.appendChild(c); }
           else if (ev.type === "error") { full += `\n\n**Error:** ${ev.message}`; body.innerHTML = render(full); autoDir(body); }
         }
@@ -184,14 +203,20 @@
     } finally {
       body.classList.remove("cursor"); state.streaming = false; $("send").disabled = false; setStatus("");
       await loadConversationsQuiet();
+      if (!$("invoices").classList.contains("hidden")) await loadInvoices().catch(() => {});  // a turn may have logged one
     }
   });
   async function loadConversationsQuiet() { try { state.conversations = await api("/api/conversations"); renderConversations(); } catch (_) {} }
 
   // ---------- invoices panel ----------
+  function formatAmount(amount, currency) {
+    if (amount == null) return "—";
+    try { return new Intl.NumberFormat(undefined, { style: "currency", currency }).format(amount); }  // €5,460.00
+    catch (_) { return `${amount.toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })} ${currency || ""}`.trim(); }
+  }
   async function loadInvoices() {
     const rows = await api("/api/invoices");
-    $("invoice-rows").innerHTML = rows.map((r) => `<tr><td>${r.invoice_date || (r.created_at || "").slice(0, 10)}</td><td>${escapeHtml(r.supplier)}<br><small>${escapeHtml(r.invoice_number || "")}</small></td><td>${r.amount == null ? "—" : r.amount.toLocaleString() + " " + r.currency}</td><td><span class="badge ${r.status}">${r.status.replace(/_/g, " ")}</span>${r.flagged ? '<span class="badge flag">flag</span>' : ""}</td></tr>`).join("") || `<tr><td colspan="4"><small>No invoices yet.</small></td></tr>`;
+    $("invoice-rows").innerHTML = rows.map((r) => `<tr><td>${r.invoice_date || (r.created_at || "").slice(0, 10)}</td><td>${escapeHtml(r.supplier)}<br><small>${escapeHtml(r.invoice_number || "")}</small></td><td>${escapeHtml(formatAmount(r.amount, r.currency))}</td><td><span class="badge ${r.status}">${r.status.replace(/_/g, " ")}</span>${r.flagged ? '<span class="badge flag">flag</span>' : ""}</td></tr>`).join("") || `<tr><td colspan="4"><small>No invoices yet.</small></td></tr>`;
   }
   $("toggle-invoices").addEventListener("click", async () => { setNav(false); $("invoices").classList.toggle("hidden"); if (!$("invoices").classList.contains("hidden")) await loadInvoices(); });
   $("close-invoices").addEventListener("click", () => $("invoices").classList.add("hidden"));
