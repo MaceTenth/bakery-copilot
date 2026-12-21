@@ -122,10 +122,14 @@ button:disabled { opacity: .5; cursor: default; filter: none; box-shadow: none; 
 .composer textarea { flex: 1; resize: none; font: inherit; padding: 12px 14px; border: 1px solid transparent; border-radius: 10px; background: var(--bg-3); color: var(--ink); max-height: 160px; }
 .composer textarea::placeholder { color: var(--dim); }
 .composer textarea:focus { outline: none; border-color: var(--violet); box-shadow: 0 0 0 3px rgba(168,85,247,.25); }
-.attach { display: grid; place-items: center; width: 44px; height: 44px; border-radius: 10px; cursor: pointer; background: var(--bg-3); color: var(--muted); font-size: 18px; transition: all .15s; }
-.attach:hover { color: var(--lime); box-shadow: 0 0 14px rgba(182,255,0,.35); }
-.attach input { display: none; }
-.attachment { margin: -14px 20px 12px; font-size: 12px; color: var(--lime); font-weight: 700; }
+.attach { display: grid; place-items: center; flex: none; width: 44px; height: 44px; padding: 0; border-radius: 10px; cursor: pointer; background: var(--bg-3); color: var(--muted); font-size: 18px; transition: all .15s; }
+.attach:hover, .attach:focus-visible { color: var(--lime); box-shadow: 0 0 14px rgba(182,255,0,.35); }
+/* The photo waiting to be sent: thumbnail, file name, remove button (or the too-large message). */
+.attachment { display: flex; align-items: center; gap: 10px; margin: 0 20px; padding: 6px 6px 6px 8px; width: fit-content; max-width: calc(100% - 40px); border-radius: 10px; background: var(--bg-1); border: 1px solid var(--line); font-size: 12px; font-weight: 700; color: var(--lime); }
+.attachment img { width: 44px; height: 44px; object-fit: cover; border-radius: 6px; flex: none; }
+.attachment .name { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.attachment button { padding: 4px 9px; }
+.attachment .error { margin: 0; min-height: 0; }
 
 /* ---------- invoices panel ---------- */
 .panel { width: 380px; background: var(--bg-1); padding: 0 16px 16px; overflow-y: auto; box-shadow: -1px 0 0 var(--bg-0); }
@@ -153,5 +157,6 @@ button:disabled { opacity: .5; cursor: default; filter: none; box-shadow: none; 
   .panel { position: fixed; inset: auto 0 0 0; max-height: 60vh; width: auto; z-index: 25; }
   .msg { padding: 8px 14px; }
   .composer { padding: 10px 12px 14px; }
+  .attachment { margin: 0 12px; max-width: calc(100% - 24px); }
 }
 @media (prefers-reduced-motion: reduce) { .sidebar { transition: none; } }

@@ -110,15 +110,30 @@
   }
 
   // ---------- image attach ----------
+  const MAX_IMAGE_BYTES = 5 * 1024 * 1024;  // spec.md §6
+  function clearAttachment() { state.image = null; $("image").value = ""; $("attachment").replaceChildren(); $("attachment").classList.add("hidden"); }
+  function showAttachment(...nodes) { $("attachment").replaceChildren(...nodes); $("attachment").classList.remove("hidden"); }
+  $("attach").addEventListener("click", () => $("image").click());
   $("image").addEventListener("change", () => {
     const file = $("image").files[0];
-    if (!file) { state.image = null; $("attachment").classList.add("hidden"); return; }
-    if (file.size > 5 * 1024 * 1024) { alert("Image is larger than 5 MB."); $("image").value = ""; return; }
+    if (!file) { clearAttachment(); return; }
+    if (file.size > MAX_IMAGE_BYTES) {
+      clearAttachment();
+      const msg = document.createElement("span"); msg.className = "error"; msg.setAttribute("role", "alert");
+      msg.textContent = `${file.name} is larger than 5 MB. Attach a smaller photo.`;
+      showAttachment(msg);
+      return;
+    }
     const reader = new FileReader();
     reader.onload = () => {
       const dataUrl = reader.result;
       state.image = { media_type: file.type, data: dataUrl.split(",")[1], dataUrl, name: file.name };
-      $("attachment").textContent = `Attached: ${file.name}`; $("attachment").classList.remove("hidden");
+      const thumb = document.createElement("img"); thumb.src = dataUrl; thumb.alt = "";
+      const name = document.createElement("span"); name.className = "name"; name.textContent = file.name;
+      const remove = document.createElement("button"); remove.type = "button"; remove.className = "ghost"; remove.textContent = "✕";
+      remove.setAttribute("aria-label", "Remove attachment");
+      remove.addEventListener("click", () => { clearAttachment(); $("input").focus(); });
+      showAttachment(thumb, name, remove);
     };
     reader.readAsDataURL(file);
   });
@@ -133,7 +148,7 @@
     const text = $("input").value.trim();
     if (!text && !state.image) return;
     const image = state.image;
-    $("input").value = ""; $("input").style.height = "auto"; state.image = null; $("image").value = ""; $("attachment").classList.add("hidden");
+    $("input").value = ""; $("input").style.height = "auto"; clearAttachment();
     if ($("messages").querySelector(".empty")) $("messages").innerHTML = "";
     addBubble("user", text || "(invoice photo)", { imageDataUrl: image ? image.dataUrl : null });
 
