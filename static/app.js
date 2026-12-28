@@ -74,19 +74,36 @@
     if (!messages.length) renderEmpty();
     scrollDown();
   }
-  // spec.md §7 checks 3 and 4, plus one more: questions inside the data, which ends on 2026-08-31.
-  const EXAMPLES = [
-    "What sold best in the last week of August 2026?",
-    "Revenue by branch for August 2026",
-    "How many Challah did we sell in August 2026?",
-  ];
+  // Starting questions, in the browser's language (Hebrew or English). Each one names a month inside
+  // the data, which ends on 2026-08-31, and is something sales_query can answer. spec.md §7 checks 3 and 4
+  // are the first of "What sells" and the first of "Branches".
+  const STARTERS = {
+    en: { lead: "Ask about sales, or attach an invoice photo.", groups: [
+      ["What sells", ["What sold best in the last week of August 2026?", "How many Challah did we sell in August 2026?", "Top 5 products by revenue in August 2026"]],
+      ["Branches", ["Revenue by branch for August 2026", "Which branch had the highest average order in August 2026?", "What sold best in Herzliya in August 2026?"]],
+      ["Trends", ["Did revenue go up or down from July 2026 to August 2026?", "Which day in August 2026 had the highest revenue?", "Orders in August 2026: in-store, pickup and delivery"]],
+    ] },
+    he: { lead: "שאלו על המכירות, או צרפו תמונה של חשבונית.", groups: [
+      ["מה נמכר", ["מה נמכר הכי טוב בשבוע האחרון של אוגוסט 2026?", "כמה חלות מכרנו באוגוסט 2026?", "5 המוצרים עם ההכנסה הגבוהה ביותר באוגוסט 2026"]],
+      ["סניפים", ["הכנסות לפי סניף באוגוסט 2026", "באיזה סניף ההזמנה הממוצעת הייתה הגבוהה ביותר באוגוסט 2026?", "מה נמכר הכי טוב בהרצליה באוגוסט 2026?"]],
+      ["מגמות", ["ההכנסות עלו או ירדו מיולי 2026 לאוגוסט 2026?", "באיזה יום באוגוסט 2026 הייתה ההכנסה הגבוהה ביותר?", "הזמנות באוגוסט 2026: בחנות, באיסוף ובמשלוח"]],
+    ] },
+  };
   function renderEmpty() {
-    const box = document.createElement("div"); box.className = "empty";
-    const lead = document.createElement("p"); lead.textContent = "Ask about sales, or attach an invoice photo."; box.appendChild(lead);
-    for (const q of EXAMPLES) {
-      const b = document.createElement("button"); b.type = "button"; b.className = "hint"; b.textContent = q;
-      b.addEventListener("click", () => { $("input").value = q; $("composer").requestSubmit(); });
-      box.appendChild(b);
+    const lang = (navigator.language || "").toLowerCase().startsWith("he") ? "he" : "en";
+    const { lead, groups } = STARTERS[lang];
+    const box = document.createElement("div"); box.className = "empty"; box.lang = lang; box.dir = lang === "he" ? "rtl" : "ltr";
+    const p = document.createElement("p"); p.textContent = lead; box.appendChild(p);
+    const grid = document.createElement("div"); grid.className = "hint-groups"; box.appendChild(grid);
+    for (const [title, questions] of groups) {
+      const group = document.createElement("section"); group.className = "hint-group";
+      const h = document.createElement("h3"); h.textContent = title; group.appendChild(h);
+      for (const q of questions) {
+        const b = document.createElement("button"); b.type = "button"; b.className = "hint"; b.textContent = q;
+        b.addEventListener("click", () => { $("input").value = q; $("composer").requestSubmit(); });
+        group.appendChild(b);
+      }
+      grid.appendChild(group);
     }
     $("messages").replaceChildren(box);
   }
@@ -150,7 +167,7 @@
 
   // ---------- send + stream ----------
   $("input").addEventListener("keydown", (e) => { if (e.key === "Enter" && !e.shiftKey) { e.preventDefault(); $("composer").requestSubmit(); } });
-  $("input").addEventListener("input", () => { const t = $("input"); t.style.height = "auto"; t.style.height = Math.min(t.scrollHeight, 160) + "px"; });
+  $("input").addEventListener("input", () => { const t = $("input"); t.style.height = "auto"; t.style.height = Math.min(t.scrollHeight + t.offsetHeight - t.clientHeight, 160) + "px"; });
 
   $("composer").addEventListener("submit", async (e) => {
     e.preventDefault();

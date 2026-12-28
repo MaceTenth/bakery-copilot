@@ -19,6 +19,8 @@ expect = pytest.importorskip("playwright.sync_api", reason=NO_PLAYWRIGHT).expect
 
 MONTHS = ["January", "February", "March", "April", "May", "June", "July",
           "August", "September", "October", "November", "December"]
+MONTHS_HE = ["ינואר", "פברואר", "מרץ", "אפריל", "מאי", "יוני", "יולי",
+             "אוגוסט", "ספטמבר", "אוקטובר", "נובמבר", "דצמבר"]
 
 
 def _tool_turn(tool_id, name, tool_input):
@@ -39,25 +41,32 @@ def test_wrong_password_says_so(page, live_server):
     expect(page.locator("#login-error")).to_have_text("Wrong password.")
 
 
-def test_example_questions_are_buttons_inside_the_data_that_send(page, live_server, fake_model):
+@pytest.mark.parametrize("locale, months, direction", [("en-US", MONTHS, "ltr"), ("he-IL", MONTHS_HE, "rtl")])
+def test_example_questions_are_buttons_inside_the_data_that_send(browser, live_server, fake_model, locale, months, direction):
+    """Ticket 39: nine questions in three groups, in the browser's language."""
     with SessionLocal() as db:
         first, last = db.query(func.min(Sale.order_date), func.max(Sale.order_date)).one()
-    sign_in(page, live_server, "Polish Two")
+    context = browser.new_context(viewport={"width": 1280, "height": 800}, locale=locale)
+    page = context.new_page()
+    page.set_default_timeout(10_000)
+    sign_in(page, live_server, f"Polish Two {locale[:2]}")
+    expect(page.locator(".empty .hint-group h3")).to_have_count(3)
     hints = page.locator(".empty .hint")
-    expect(hints).to_have_count(3)
-    for i in range(3):
-        hint = hints.nth(i)
-        text = hint.inner_text()
-        assert hint.evaluate("el => el.tagName") == "BUTTON", text
-        named = re.findall(r"(%s) (\d{4})" % "|".join(MONTHS), text)
+    expect(hints).to_have_count(9)
+    texts = hints.all_inner_texts()
+    assert len(set(texts)) == 9, texts
+    for i, text in enumerate(texts):
+        assert hints.nth(i).evaluate("el => el.tagName") == "BUTTON", text
+        assert hints.nth(i).evaluate("el => getComputedStyle(el).direction") == direction, text
+        named = re.findall(r"(%s) (\d{4})" % "|".join(months), text)
         assert named, f"{text!r} names no month, so its answer depends on today's date"
         for month, year in named:
-            assert first.replace(day=1) <= date(int(year), MONTHS.index(month) + 1, 1) <= last, text
+            assert first.replace(day=1) <= date(int(year), months.index(month) + 1, 1) <= last, text
 
-    question = hints.first.inner_text()
     hints.first.click()
-    expect(page.locator(".msg.user").first).to_contain_text(question)  # sent, not just typed
+    expect(page.locator(".msg.user").first).to_contain_text(texts[0])  # sent, not just typed
     expect(page.locator(".msg.assistant").last).to_contain_text("(fake model)")
+    context.close()
 
 
 def test_one_chip_per_tool_call_without_raw_json(page, live_server, fake_model):
